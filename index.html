@@ -126,17 +126,34 @@
     <button class="btn-deny" id="denyBtn">Оспорить 🤨</button>
     <div class="stats">
       <div>Уровень козюсиности: <strong>1000%</strong></div>
-      <div>Подтверждений: <span class="count" id="count">1</span></div>
+      <div>Всего подтверждений: <span class="count" id="count">...</span></div>
     </div>
   </div>
 
   <script>
-    let count = 1;
+    const NAMESPACE = 'kotisamm-coder-kozysya';
+    const KEY = 'arina-clicks';
+    const API_BASE = `https://api.counterapi.dev/v1/${NAMESPACE}/${KEY}`;
+
+    let count = 0;
     const countEl = document.getElementById('count');
     const denyBtn = document.getElementById('denyBtn');
     const canvas = document.getElementById('fireworks');
     const ctx = canvas.getContext('2d');
     let particles = [];
+
+    // Загружаем текущее общее число при открытии
+    fetch(API_BASE)
+      .then(res => res.json())
+      .then(data => {
+        if (typeof data.count === 'number') {
+          count = data.count;
+          countEl.textContent = count;
+        }
+      })
+      .catch(() => {
+        countEl.textContent = count;
+      });
 
     function resize() {
       canvas.width = window.innerWidth;
@@ -165,7 +182,6 @@
     }
 
     function launchSalute() {
-      // 3 залпа по краям и сверху, чтобы их отлично было видно за карточкой
       spawnFirework(canvas.width * (0.15 + Math.random() * 0.25), canvas.height * (0.12 + Math.random() * 0.22));
       setTimeout(() => {
         spawnFirework(canvas.width * (0.6 + Math.random() * 0.25), canvas.height * (0.12 + Math.random() * 0.25));
@@ -200,9 +216,21 @@
     animate();
 
     document.getElementById('confirmBtn').addEventListener('click', () => {
+      // Мгновенно увеличиваем на экране для отзывчивости
       count += 1;
       countEl.textContent = count;
       launchSalute();
+
+      // Отправляем +1 в общий счётчик
+      fetch(`${API_BASE}/up`)
+        .then(res => res.json())
+        .then(data => {
+          if (typeof data.count === 'number') {
+            count = data.count;
+            countEl.textContent = count;
+          }
+        })
+        .catch(() => {});
     });
 
     const dodge = () => {
